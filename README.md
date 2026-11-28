@@ -1,8 +1,8 @@
 # python-zwoasi
 
-Python wrapper for the ZWO ASI v2 camera SDK, enabling control and image capture from ZWO USB cameras. This version includes a much more user-friendly wrapper, and improved documentation across the board.
+Python wrapper for the ZWO ASI v2 camera SDK, enabling configuration, still-frame capture, and video streaming from ZWO USB cameras. This version includes user-friendly convenience methods and expanded NumPy-style documentation across the public API.
 
-For a version of the manufacturer's repo with ONLY improved documentation (no updated functionality), refer to the branch titled "Improved-documentation-only".
+For a version of the manufacturer's repo with ONLY improved documentation (no updated functionality), refer to the branch titled `Improved-documentation-only`.
 
 ## User-friendly vs original syntax
 
@@ -21,63 +21,84 @@ camera.set_control_value(asi.ASI_GAIN, 50)
 print(camera.get_control_value(asi.ASI_EXPOSURE)[0])  # 1000
 ```
 
-See `examples/demo_basic.py` for the friendly style and
-`examples/demo_advanced.py` for the original style with full SDK access.
+See `zwoasi/examples/demo_basic.py` for the friendly style and `zwoasi/examples/demo_advanced.py` for the original style with full SDK access.
 
 ## Features
 
-- Simple, object-oriented API
-- Capture images and video, adjust common parameters (exposure, gain, gamma, ROI, etc.)
-- Clear documentation with step-by-step basic/advanced demos.
-- Advanced features such as video mode, auto-exposure, and buffer optimization.
+- Object-oriented `Camera` interface wrapping the ZWO ASI C SDK via `ctypes`
+- User-friendly convenience methods (`set_exposure`, `get_exposure`, `set_gain`, `get_gain`, `set_brightness`, `get_brightness`, `get_temperature`, `set_cooler`, `get_cooler`) alongside full low-level control access
+- Still-frame capture (`Camera.capture()`) and continuous video mode (`Camera.capture_video_frame()`) with optional direct FITS output via `astropy.io.fits`
+- Control of exposure, gain, gamma, offset/brightness, white balance, TEC cooling, hardware/software binning, ROI, ST4 pulse guiding, and external triggers
+- Pre-allocated `bytearray` buffer support for low-overhead frame acquisition
+- Step-by-step IDE-friendly basic and advanced visual demos
+
+## Requirements
+
+- **ZWO ASI Camera SDK** (`ASICamera2.dll` on Windows, `libASICamera2.so` on Linux, `libASICamera2.dylib` on macOS), available from [ZWO's Software & Drivers page](https://www.zwoastro.com/software/) (under the *Developers* tab) or installed with ZWO `ASIStudio`
+- **Python 3.7+**
+- **Required Python package:** `numpy>=1.7` (installed automatically)
+- **Optional Python packages:**
+  - `astropy` — required only when passing `filename=...` to `capture()` or `capture_video_frame()` to save FITS files
+  - `matplotlib` — required only to run the interactive visual demos in `zwoasi/examples/`
 
 ## Quickstart
 
-1. **Install dependencies:**
-   - Requires the ZWO ASI SDK
-   - Python 3.6+
-   - Common modules such as `numpy`, `Pillow`, `astropy`
-
-2. **Install python-zwoasi:**
+1. **Install `python-zwoasi`:**
 
    ```bash
    pip install .
+   pip install ".[examples]"  # Optionally install astropy and matplotlib
    ```
 
-3. **Set up the SDK library:**
-   - Set the `ZWO_ASI_LIB` environment variable to the path of your ASICamera2.dll/.so/.dylib, or pass it as an argument to `asi.init()`.
+2. **Configure access to the ZWO ASI SDK library:**
 
-4. **Basic usage:**
+   On `import zwoasi`, the module automatically calls `asi.init()`, searching in order:
+   1. The `ZWO_ASI_LIB` environment variable (file path or SDK directory path)
+   2. Standard system library paths (`PATH` / `LD_LIBRARY_PATH` / `DYLD_LIBRARY_PATH`)
+   3. Common ZWO installation directories (such as ZWO `ASIStudio`)
+
+   - If the SDK library is stored in a custom directory and `ZWO_ASI_LIB` is not set, `import zwoasi` will log a harmless warning; call `asi.init('/path/to/ASICamera2.dll')` (or pass the SDK folder path) before calling any camera functions.
+   - Once the SDK library has been initialized, subsequent calls to `asi.init(...)` are no-ops.
+
+3. **Basic usage:**
 
    ```python
    import zwoasi as asi
-   asi.init()
+
+   asi.init()  # Or asi.init('/path/to/ASICamera2.dll')
+
    cameras = asi.list_cameras()
    if not cameras:
-       raise RuntimeError('No cameras found')
+       raise RuntimeError('No ZWO ASI cameras found')
+
    camera = asi.Camera(0)
-   img = camera.capture()
+   try:
+       camera.set_exposure(10000)  # 10,000 us (10 ms)
+       camera.set_gain(50)
+       image = camera.capture()
+   finally:
+       camera.close()
    ```
 
-5. **Try the example scripts:**
-   - `examples/demo_basic.py` – Minimal example showing most commonly-used features
-   - `examples/demo_advanced.py` – Advanced features such as video mode, binning, auto-exposure, and detailed parameter inspection
+## Example Scripts
+
+- `zwoasi/examples/demo_basic.py` — Minimal, easy-to-read script demonstrating camera initialization, user-friendly exposure/gain/ROI adjustment, and side-by-side `matplotlib` visualization.
+- `zwoasi/examples/demo_advanced.py` — Guided feature tour covering camera property/control inspection, gamma, pixel binning, offset/brightness, 8-bit vs. 16-bit modes, video mode streaming rates, auto-exposure vs. manual exposure, and TEC cooling control.
 
 ## Directory Structure
 
 | Path | Description |
 |------|-------------|
-| `zwoasi/` | Main Python package, all camera logic in `__init__.py` |
-| `zwoasi/examples/` | Example scripts demonstrating camera usage |
-| `docs/` | Sphinx documentation sources |
-| `pyproject.toml` | Build and install configuration |
+| `zwoasi/` | Main Python package (all SDK bindings and `Camera` logic in `zwoasi/__init__.py`) |
+| `zwoasi/examples/` | Interactive `matplotlib` example scripts (`demo_basic.py`, `demo_advanced.py`) |
+| `docs/` | Legacy Sphinx documentation sources |
+| `pyproject.toml` | Package build and distribution metadata |
 
 ## Troubleshooting
 
-- Make sure the ZWO ASI SDK library is accessible.
-- If you get errors about missing DLL/SO/DYLIB, check the `ZWO_ASI_LIB` path for your system.
-- For matplotlib issues, try changing the backend at the top of the demo scripts.
-- For more details, see ZWO's official documentation.
+- **`ZWO_Error: ASI SDK library (...) not found`:** Set the `ZWO_ASI_LIB` environment variable to your SDK library file or folder, or pass it explicitly to `asi.init('/path/to/ASICamera2.dll')` (note that `import zwoasi` logs a warning first when the library is only supplied via a later `asi.init(...)` call, which can be ignored if that call succeeds). On 64-bit Python, ensure you use the `x64` (64-bit) SDK library rather than the `x86` (32-bit) build.
+- **Matplotlib GUI backend issues:** If figure windows do not appear when running the demos, uncomment and adjust the `matplotlib.use(...)` line near the top of `demo_basic.py` or `demo_advanced.py` for your environment (e.g. `TkAgg` or `QtAgg`).
+- For more details on SDK controls and behavior, see ZWO's official SDK documentation.
 
 ## License
 

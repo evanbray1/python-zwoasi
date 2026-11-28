@@ -12,32 +12,31 @@
 
 ## Developer Workflows
 - **Build/install:**
-  - Use `pip install .` from the repo root (uses `setuptools`, see `setup.py`, `pyproject.toml`).
+  - Use `pip install .` from the repo root (uses `setuptools`, see `pyproject.toml`).
 - **Running examples:**
   - Requires ZWO ASI SDK shared library (not bundled).
-  - Set path via `ZWO_ASI_LIB` environment variable or use auto-detection.
-  - **New demo progression:** `demo_basic.py` → `demo_advanced.py` for comprehensive learning.
-  - **Interactive features:** All demos use matplotlib with live plotting and user prompts.
+  - `asi.init()` searches `ZWO_ASI_LIB` (file or directory), system library paths, and common ZWO/ASIStudio install directories, or accepts an explicit path.
+  - **Demo progression:** `demo_basic.py` → `demo_advanced.py` for comprehensive learning.
+  - **Interactive features:** Demos use `matplotlib` side-by-side comparisons and restore camera settings via `try`/`finally`.
 - **Testing:**
   - No formal test suite. Validate via example scripts.
-  - New demos include visual verification through side-by-side image comparisons.
+  - Demos include visual verification through side-by-side image comparisons.
 - **Docs:**
-  - Sphinx docs in `docs/`. Build with `cd docs && make html` (Linux/macOS) or `make.bat html` (Windows).
+  - Public functions, classes, and methods use NumPy-style docstrings (no Sphinx `:param:`/`:class:` markup; private `_...` helpers omit docstrings).
 
 ## Key Patterns & Conventions
 - **ctypes usage:** All SDK calls are wrapped with error checking and custom exceptions.
 - **No type hints:** Classic Python style, no type annotations.
 - **No test/CI folder:** Manual testing only.
 - **No package data:** Only Python code is packaged (see `pyproject.toml`).
-- **Image arrays:** Always named `image` in examples.
-- **FITS output:** Images saved as FITS using `astropy.io.fits` (not PNG/JPG).
-- **Interactive demos:** New examples use `plt.ion()` for live plotting with `input()` prompts between sections.
+- **Image arrays:** Always named `image*` in examples.
+- **FITS output:** Images saved as FITS using `astropy.io.fits` (lazy-imported when `filename` is given; not PNG/JPG/Pillow).
 - **Visual feedback:** Side-by-side comparisons with colorbars for parameter change demonstrations.
 
 ## Integration & Dependencies
-- **External:** Requires ZWO ASI SDK (user must provide DLL/SO/DYLIB).
-- **Python:** Only dependency is `numpy` (see `pyproject.toml`).
-- **Optional:** `astropy` for FITS output in feature demo.
+- **External:** Requires ZWO ASI SDK (user must provide DLL/SO/DYLIB or have ZWO ASIStudio installed).
+- **Python:** Only hard dependency is `numpy` (see `pyproject.toml`).
+- **Optional:** `astropy` (for FITS output) and `matplotlib` (for visual demos).
 
 ## Quick Reference
 - **Initialize SDK:** `asi.init('/path/to/ASICamera2.dll')`
