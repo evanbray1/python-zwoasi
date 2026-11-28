@@ -9,6 +9,7 @@ import ctypes as c
 from ctypes.util import find_library
 import logging
 import numpy as np
+import os
 import sys
 import time
 import traceback
@@ -1299,6 +1300,73 @@ class _ASI_SUPPORTED_MODE(c.Structure):
         return base_dict
 
 
+def _sdk_library_filename():
+    if sys.platform.startswith('win'):
+        return 'ASICamera2.dll'
+    elif sys.platform == 'darwin':
+        return 'libASICamera2.dylib'
+    return 'libASICamera2.so'
+
+
+def _resolve_library_path(path):
+    if not path:
+        return None
+    expanded = os.path.expanduser(os.path.expandvars(path.strip()))
+    if os.path.isfile(expanded):
+        return expanded
+    if os.path.isdir(expanded):
+        lib_name = _sdk_library_filename()
+        if sys.platform == 'darwin':
+            subdirs = ('', 'mac', os.path.join('lib', 'mac'), 'lib')
+        else:
+            arch_dir = 'x64' if sys.maxsize > 2**32 else 'x86'
+            subdirs = ('', arch_dir, os.path.join('lib', arch_dir), 'lib')
+        for sub in subdirs:
+            candidate = os.path.join(expanded, sub, lib_name) if sub else os.path.join(expanded, lib_name)
+            if os.path.isfile(candidate):
+                return candidate
+    return None
+
+
+def _default_sdk_search_dirs():
+    dirs = []
+    is_64bit = sys.maxsize > 2**32
+    if sys.platform.startswith('win'):
+        env_roots = []
+        if is_64bit:
+            for var in ('ProgramW6432', 'ProgramFiles'):
+                val = os.environ.get(var)
+                if val and val not in env_roots:
+                    env_roots.append(val)
+            local_appdata = os.environ.get('LOCALAPPDATA')
+            if local_appdata:
+                dirs.append(os.path.join(local_appdata, 'Programs', 'ASIStudio'))
+                dirs.append(os.path.join(local_appdata, 'ASIStudio'))
+        else:
+            for var in ('ProgramFiles(x86)', 'ProgramFiles'):
+                val = os.environ.get(var)
+                if val and val not in env_roots:
+                    env_roots.append(val)
+        for root in env_roots:
+            dirs.append(os.path.join(root, 'ASIStudio'))
+            dirs.append(os.path.join(root, 'ZWO', 'ASIStudio'))
+            dirs.append(os.path.join(root, 'ZWO', 'ASI_SDK'))
+            dirs.append(os.path.join(root, 'ZWO'))
+    elif sys.platform == 'darwin':
+        dirs.extend([
+            '/Applications/ASIStudio.app/Contents/Frameworks',
+            '/Applications/ASIStudio.app/Contents/MacOS',
+            '/opt/homebrew/lib',
+            '/usr/local/lib',
+        ])
+    else:
+        dirs.append('/usr/local/lib')
+        if is_64bit:
+            dirs.append('/usr/local/lib64')
+        dirs.append('/usr/lib')
+    return dirs
+
+
 def init(library_file=None):
     global zwolib
 
@@ -1306,13 +1374,62 @@ def init(library_file=None):
         # Library already initialized. do nothing
         return
 
-    if library_file is None:
-        library_file = find_library('ASICamera2')
+    if library_file is not None:
+        resolved = _resolve_library_path(library_file)
+        if resolved is not None:
+            candidates = [resolved]
+        elif os.path.isdir(os.path.expanduser(os.path.expandvars(library_file.strip()))):
+            raise ZWO_Error(
+                'ASI SDK library (%s) not found in directory: %s'
+                % (_sdk_library_filename(), library_file)
+            )
+        else:
+            candidates = [os.path.expanduser(os.path.expandvars(library_file.strip()))]
+    else:
+        candidates = []
+        env_lib = os.getenv('ZWO_ASI_LIB')
+        if env_lib and env_lib.strip():
+            resolved_env = _resolve_library_path(env_lib)
+            if resolved_env is not None:
+                candidates.append(resolved_env)
+            else:
+                logger.warning(
+                    'ASI SDK library not found at ZWO_ASI_LIB=%r; falling back to system search',
+                    env_lib,
+                )
 
-    if library_file is None:
-        raise ZWO_Error('ASI SDK library not found')
+        sys_lib = find_library('ASICamera2')
+        if sys_lib and sys_lib not in candidates:
+            candidates.append(sys_lib)
 
-    zwolib = c.cdll.LoadLibrary(library_file)
+        for search_dir in _default_sdk_search_dirs():
+            resolved_dir = _resolve_library_path(search_dir)
+            if resolved_dir and resolved_dir not in candidates:
+                candidates.append(resolved_dir)
+
+    if not candidates:
+        raise ZWO_Error(
+            'ASI SDK library (%s) not found. Set the ZWO_ASI_LIB environment '
+            'variable or pass the library path to zwoasi.init().'
+            % _sdk_library_filename()
+        )
+
+    loaded_lib = None
+    last_error = None
+    for candidate in candidates:
+        try:
+            loaded_lib = c.cdll.LoadLibrary(candidate)
+            break
+        except OSError as e:
+            last_error = (candidate, e)
+            logger.debug('Could not load ASI SDK candidate %r: %s', candidate, e)
+
+    if loaded_lib is None:
+        raise ZWO_Error(
+            'Could not load ASI SDK library %r: %s' % (last_error[0], last_error[1])
+        )
+
+    zwolib = loaded_lib
 
     zwolib.ASIGetSerialNumber.argtypes = [c.c_int, c.POINTER(_ASI_SN)]
     zwolib.ASIGetSerialNumber.restype = c.c_int
