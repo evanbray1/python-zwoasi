@@ -1,9 +1,11 @@
-"""Interface to ZWO ASI range of USB cameras.
+"""Interface to the ZWO ASI range of USB cameras.
 
-Calls to the `zwoasi` module may raise :class:`TypeError` or :class:`ValueError` exceptions if an input argument
-is incorrect. Failure conditions from within the module may raise exceptions of type :class:`ZWO_Error`. Errors from
-conditions specifically from the SDK C library are indicated by errors of type :class:`ZWO_IOError`; certain
-:func:`Camera.capture()` errors are signalled by :class:`ZWO_CaptureError`."""
+Calls to the ``zwoasi`` module may raise ``TypeError`` or ``ValueError``
+exceptions if an input argument is incorrect. Failure conditions from within
+the module may raise exceptions of type ``ZWO_Error``. Errors originating from
+the underlying C SDK library are indicated by ``ZWO_IOError``, and failed
+``Camera.capture()`` exposures raise ``ZWO_CaptureError``.
+"""
 
 import ctypes as c
 from ctypes.util import find_library
@@ -20,8 +22,7 @@ __license__ = 'MIT'
 
 
 def get_num_cameras():
-    """
-    Retrieves the number of ZWO ASI cameras that are connected.
+    """Retrieve the number of connected ZWO ASI cameras.
 
     Returns
     -------
@@ -32,19 +33,6 @@ def get_num_cameras():
 
 
 def _get_camera_property(id_):
-    """
-    Get camera property dictionary for a given camera ID.
-
-    Parameters
-    ----------
-    id_ : int
-        Camera index.
-
-    Returns
-    -------
-    dict
-        Dictionary of camera properties.
-    """
     prop = _ASI_CAMERA_INFO()
     r = zwolib.ASIGetCameraProperty(prop, id_)
     if r:
@@ -53,14 +41,6 @@ def _get_camera_property(id_):
 
 
 def _open_camera(id_):
-    """
-    Open the camera with the given ID.
-
-    Parameters
-    ----------
-    id_ : int
-        Camera index.
-    """
     r = zwolib.ASIOpenCamera(id_)
     if r:
         raise zwo_errors[r]
@@ -68,14 +48,6 @@ def _open_camera(id_):
 
 
 def _init_camera(id_):
-    """
-    Initialize the camera with the given ID.
-
-    Parameters
-    ----------
-    id_ : int
-        Camera index.
-    """
     r = zwolib.ASIInitCamera(id_)
     if r:
         raise zwo_errors[r]
@@ -83,14 +55,6 @@ def _init_camera(id_):
 
 
 def _close_camera(id_):
-    """
-    Close the camera with the given ID.
-
-    Parameters
-    ----------
-    id_ : int
-        Camera index.
-    """
     r = zwolib.ASICloseCamera(id_)
     if r:
         raise zwo_errors[r]
@@ -98,19 +62,6 @@ def _close_camera(id_):
 
 
 def _get_num_controls(id_):
-    """
-    Get the number of controls for a camera.
-
-    Parameters
-    ----------
-    id_ : int
-        Camera index.
-
-    Returns
-    -------
-    int
-        Number of controls.
-    """
     num = c.c_int()
     r = zwolib.ASIGetNumOfControls(id_, num)
     if r:
@@ -119,21 +70,6 @@ def _get_num_controls(id_):
 
 
 def _get_control_caps(id_, control_index):
-    """
-    Get control capabilities for a given control index.
-
-    Parameters
-    ----------
-    id_ : int
-        Camera index.
-    control_index : int
-        Control index.
-
-    Returns
-    -------
-    dict
-        Dictionary of control capabilities.
-    """
     caps = _ASI_CONTROL_CAPS()
     r = zwolib.ASIGetControlCaps(id_, control_index, caps)
     if r:
@@ -142,21 +78,6 @@ def _get_control_caps(id_, control_index):
 
 
 def _get_control_value(id_, control_type):
-    """
-    Get the value and auto status of a control.
-
-    Parameters
-    ----------
-    id_ : int
-        Camera index.
-    control_type : int
-        Control type constant.
-
-    Returns
-    -------
-    list
-        [value, auto_mode]
-    """
     value = c.c_long()
     auto = c.c_int()
     r = zwolib.ASIGetControlValue(id_, control_type, value, auto)
@@ -166,20 +87,6 @@ def _get_control_value(id_, control_type):
 
 
 def _set_control_value(id_, control_type, value, auto):
-    """
-    Set the value and auto status of a control.
-
-    Parameters
-    ----------
-    id_ : int
-        Camera index.
-    control_type : int
-        Control type constant.
-    value : int
-        Value to set.
-    auto : bool
-        Enable auto mode if True.
-    """
     r = zwolib.ASISetControlValue(id_, control_type, value, auto)
     if r:
         raise zwo_errors[r]
@@ -187,19 +94,6 @@ def _set_control_value(id_, control_type, value, auto):
 
 
 def _get_roi_format(id_):
-    """
-    Get the current ROI (region of interest) format.
-
-    Parameters
-    ----------
-    id_ : int
-        Camera index.
-
-    Returns
-    -------
-    list
-        [width, height, bins, image_type]
-    """
     roi_width = c.c_int()
     roi_height = c.c_int()
     bins = c.c_int()
@@ -211,22 +105,6 @@ def _get_roi_format(id_):
 
 
 def _set_roi_format(id_, width, height, bins, image_type):
-    """
-    Set the ROI (region of interest) format.
-
-    Parameters
-    ----------
-    id_ : int
-        Camera index.
-    width : int
-        ROI width.
-    height : int
-        ROI height.
-    bins : int
-        Pixel binning.
-    image_type : int
-        Image type constant.
-    """
     cam_info = _get_camera_property(id_)
 
     if width < 8:
@@ -254,19 +132,6 @@ def _set_roi_format(id_, width, height, bins, image_type):
 
 
 def _get_start_position(id_):
-    """
-    Get the start position (x, y) of the ROI.
-
-    Parameters
-    ----------
-    id_ : int
-        Camera index.
-
-    Returns
-    -------
-    list
-        [start_x, start_y]
-    """
     start_x = c.c_int()
     start_y = c.c_int()
     r = zwolib.ASIGetStartPos(id_, start_x, start_y)
@@ -276,18 +141,6 @@ def _get_start_position(id_):
 
 
 def _set_start_position(id_, start_x, start_y):
-    """
-    Set the start position (x, y) of the ROI.
-
-    Parameters
-    ----------
-    id_ : int
-        Camera index.
-    start_x : int
-        X start position.
-    start_y : int
-        Y start position.
-    """
     if start_x < 0:
         raise ValueError('X start position too small')
     if start_y < 0:
@@ -300,19 +153,6 @@ def _set_start_position(id_, start_x, start_y):
 
 
 def _get_dropped_frames(id_):
-    """
-    Get the number of dropped frames.
-
-    Parameters
-    ----------
-    id_ : int
-        Camera index.
-
-    Returns
-    -------
-    int
-        Number of dropped frames.
-    """
     dropped_frames = c.c_int()
     r = zwolib.ASIGetDroppedFrames(id_, dropped_frames)
     if r:
@@ -321,16 +161,6 @@ def _get_dropped_frames(id_):
 
 
 def _enable_dark_subtract(id_, filename):
-    """
-    Enable dark frame subtraction using a file.
-
-    Parameters
-    ----------
-    id_ : int
-        Camera index.
-    filename : str
-        Path to dark frame file.
-    """
     r = zwolib.ASIEnableDarkSubtract(id_, filename)
     if r:
         raise zwo_errors[r]
@@ -338,14 +168,6 @@ def _enable_dark_subtract(id_, filename):
 
 
 def _disable_dark_subtract(id_):
-    """
-    Disable dark frame subtraction.
-
-    Parameters
-    ----------
-    id_ : int
-        Camera index.
-    """
     r = zwolib.ASIDisableDarkSubtract(id_)
     if r:
         raise zwo_errors[r]
@@ -353,14 +175,6 @@ def _disable_dark_subtract(id_):
 
 
 def _start_video_capture(id_):
-    """
-    Start video capture mode.
-
-    Parameters
-    ----------
-    id_ : int
-        Camera index.
-    """
     r = zwolib.ASIStartVideoCapture(id_)
     if r:
         raise zwo_errors[r]
@@ -368,14 +182,6 @@ def _start_video_capture(id_):
 
 
 def _stop_video_capture(id_):
-    """
-    Stop video capture mode.
-
-    Parameters
-    ----------
-    id_ : int
-        Camera index.
-    """
     r = zwolib.ASIStopVideoCapture(id_)
     if r:
         raise zwo_errors[r]
@@ -383,23 +189,6 @@ def _stop_video_capture(id_):
 
 
 def _get_video_data(id_, timeout, buffer_=None):
-    """
-    Get a single video frame.
-
-    Parameters
-    ----------
-    id_ : int
-        Camera index.
-    timeout : int
-        Timeout in milliseconds.
-    buffer_ : bytearray, optional
-        Buffer to store image data.
-
-    Returns
-    -------
-    bytearray
-        Image data.
-    """
     if buffer_ is None:
         whbi = _get_roi_format(id_)
         sz = whbi[0] * whbi[1]
@@ -423,16 +212,6 @@ def _get_video_data(id_, timeout, buffer_=None):
 
 
 def _pulse_guide_on(id_, direction):
-    """
-    Turn on pulse guide in a given direction.
-
-    Parameters
-    ----------
-    id_ : int
-        Camera index.
-    direction : int
-        Guide direction constant.
-    """
     r = zwolib.ASIPulseGuideOn(id_, direction)
     if r:
         raise zwo_errors[r]
@@ -440,16 +219,6 @@ def _pulse_guide_on(id_, direction):
 
 
 def _pulse_guide_off(id_, direction):
-    """
-    Turn off pulse guide in a given direction.
-
-    Parameters
-    ----------
-    id_ : int
-        Camera index.
-    direction : int
-        Guide direction constant.
-    """
     r = zwolib.ASIPulseGuideOff(id_, direction)
     if r:
         raise zwo_errors[r]
@@ -457,16 +226,6 @@ def _pulse_guide_off(id_, direction):
 
 
 def _start_exposure(id_, is_dark):
-    """
-    Start an exposure.
-
-    Parameters
-    ----------
-    id_ : int
-        Camera index.
-    is_dark : bool
-        If True, take a dark frame.
-    """
     r = zwolib.ASIStartExposure(id_, is_dark)
     if r:
         raise zwo_errors[r]
@@ -474,14 +233,6 @@ def _start_exposure(id_, is_dark):
 
 
 def _stop_exposure(id_):
-    """
-    Stop an exposure.
-
-    Parameters
-    ----------
-    id_ : int
-        Camera index.
-    """
     r = zwolib.ASIStopExposure(id_)
     if r:
         raise zwo_errors[r]
@@ -489,19 +240,6 @@ def _stop_exposure(id_):
 
 
 def _get_exposure_status(id_):
-    """
-    Get the current exposure status.
-
-    Parameters
-    ----------
-    id_ : int
-        Camera index.
-
-    Returns
-    -------
-    int
-        Exposure status constant.
-    """
     status = c.c_int()
     r = zwolib.ASIGetExpStatus(id_, status)
     if r:
@@ -510,21 +248,6 @@ def _get_exposure_status(id_):
 
 
 def _get_data_after_exposure(id_, buffer_=None):
-    """
-    Get image data after exposure.
-
-    Parameters
-    ----------
-    id_ : int
-        Camera index.
-    buffer_ : bytearray, optional
-        Buffer to store image data.
-
-    Returns
-    -------
-    bytearray
-        Image data.
-    """
     if buffer_ is None:
         whbi = _get_roi_format(id_)
         sz = whbi[0] * whbi[1]
@@ -548,19 +271,6 @@ def _get_data_after_exposure(id_, buffer_=None):
 
 
 def _get_id(id_):
-    """
-    Get the camera ID string.
-
-    Parameters
-    ----------
-    id_ : int
-        Camera index.
-
-    Returns
-    -------
-    str
-        Camera ID string.
-    """
     id2 = _ASI_ID()
     r = zwolib.ASIGetID(id_, id2)
     if r:
@@ -569,16 +279,6 @@ def _get_id(id_):
 
 
 def _set_id(id_, new_id):
-    """
-    Set the camera ID string.
-
-    Parameters
-    ----------
-    id_ : int
-        Camera index.
-    new_id : str
-        New camera ID string.
-    """
     id2 = _ASI_ID(new_id.encode())
     r = zwolib.ASISetID(id_, id2)
     if r:
@@ -586,19 +286,6 @@ def _set_id(id_, new_id):
 
 
 def _get_gain_offset(id_):
-    """
-    Get gain/offset values for the camera.
-
-    Parameters
-    ----------
-    id_ : int
-        Camera index.
-
-    Returns
-    -------
-    list
-        [offset_highest_DR, offset_unity_gain, gain_lowest_RN, offset_lowest_RN]
-    """
     offset_highest_DR = c.c_int()
     offset_unity_gain = c.c_int()
     gain_lowest_RN = c.c_int()
@@ -612,21 +299,6 @@ def _get_gain_offset(id_):
 
 
 def _get_trigger_output_io_conf(id_, pin):
-    """
-    Get trigger output IO configuration.
-
-    Parameters
-    ----------
-    id_ : int
-        Camera index.
-    pin : int
-        Pin number.
-
-    Returns
-    -------
-    list
-        [bPinHigh, lDelay, lDuration]
-    """
     bPinHigh = c.c_int()
     lDelay = c.c_long()
     lDuration = c.c_long()
@@ -638,22 +310,6 @@ def _get_trigger_output_io_conf(id_, pin):
 
 
 def _set_trigger_output_io_conf(id_, pin, bPinHigh, lDelay, lDuration):
-    """
-    Set trigger output IO configuration.
-
-    Parameters
-    ----------
-    id_ : int
-        Camera index.
-    pin : int
-        Pin number.
-    bPinHigh : int
-        Pin high value.
-    lDelay : int
-        Delay in ms.
-    lDuration : int
-        Duration in ms.
-    """
     r = zwolib.ASISetTriggerOutputIOConf(id_, pin, bPinHigh, lDelay, lDuration)
 
     if r:
@@ -662,19 +318,6 @@ def _set_trigger_output_io_conf(id_, pin, bPinHigh, lDelay, lDuration):
 
 
 def _get_camera_support_mode(id_):
-    """
-    Get supported camera modes.
-
-    Parameters
-    ----------
-    id_ : int
-        Camera index.
-
-    Returns
-    -------
-    dict
-        Supported camera modes.
-    """
     mode = _ASI_SUPPORTED_MODE()
 
     r = zwolib.ASIGetCameraSupportMode(id_, mode)
@@ -684,19 +327,6 @@ def _get_camera_support_mode(id_):
 
 
 def _get_camera_mode(id_):
-    """
-    Get current camera mode.
-
-    Parameters
-    ----------
-    id_ : int
-        Camera index.
-
-    Returns
-    -------
-    int
-        Camera mode constant.
-    """
     mode = c.c_int()
     r = zwolib.ASIGetCameraMode(id_, mode)
     if r:
@@ -705,16 +335,6 @@ def _get_camera_mode(id_):
 
 
 def _set_camera_mode(id_, mode):
-    """
-    Set camera mode.
-
-    Parameters
-    ----------
-    id_ : int
-        Camera index.
-    mode : int
-        Camera mode constant.
-    """
     r = zwolib.ASISetCameraMode(id_, mode)
     if r:
         raise zwo_errors[r]
@@ -722,16 +342,6 @@ def _set_camera_mode(id_, mode):
 
 
 def _send_soft_trigger(id_, bStart):
-    """
-    Send a software trigger to the camera.
-
-    Parameters
-    ----------
-    id_ : int
-        Camera index.
-    bStart : int
-        Trigger start value.
-    """
     r = zwolib.ASISendSoftTrigger(id_, bStart)
     if r:
         raise zwo_errors[r]
@@ -750,7 +360,13 @@ def _save_fits(filename, img):
 
 
 def list_cameras():
-    """Retrieves model names of all connected ZWO ASI cameras. Type :class:`list` of :class:`str`."""
+    """Retrieve the model names of all connected ZWO ASI cameras.
+
+    Returns
+    -------
+    list of str
+        Model names of connected cameras, ordered by camera index.
+    """
     r = []
     for id_ in range(get_num_cameras()):
         r.append(_get_camera_property(id_)['Name'])
@@ -758,30 +374,80 @@ def list_cameras():
 
 
 class ZWO_Error(Exception):
-    """Exception class for errors returned from the :mod:`zwoasi` module."""
+    """Base exception class for errors raised by the ``zwoasi`` module.
+
+    Parameters
+    ----------
+    message : str
+        Human-readable error description.
+    """
     def __init__(self, message):
         Exception.__init__(self, message)
 
 
 class ZWO_IOError(ZWO_Error):
-    """Exception class for all errors returned from the ASI SDK library."""
+    """Exception class for errors returned from the ASI SDK library.
+
+    Parameters
+    ----------
+    message : str
+        Human-readable error description.
+    error_code : int or None, optional
+        Integer error code returned by the ASI SDK C library.
+
+    Attributes
+    ----------
+    error_code : int or None
+        Integer error code returned by the ASI SDK C library.
+    """
     def __init__(self, message, error_code=None):
         ZWO_Error.__init__(self, message)
         self.error_code = error_code
 
 
 class ZWO_CaptureError(ZWO_Error):
-    """Exception class for when :func:`Camera.capture()` fails."""
+    """Exception class raised when ``Camera.capture()`` fails.
+
+    Parameters
+    ----------
+    message : str
+        Human-readable error description.
+    exposure_status : int or None, optional
+        SDK exposure status constant (``ASI_EXP_*``).
+
+    Attributes
+    ----------
+    exposure_status : int or None
+        SDK exposure status constant (``ASI_EXP_*``).
+    """
     def __init__(self, message, exposure_status=None):
         ZWO_Error.__init__(self, message)
         self.exposure_status = exposure_status
 
 
 class Camera(object):
-    """Representation of ZWO ASI camera.
+    """Representation of a ZWO ASI camera.
 
-    The constructor for a camera object requires the camera ID number or model. The camera destructor automatically
-    closes the camera."""
+    Opens and initializes the specified camera on construction, and
+    automatically closes the camera in its destructor if still open.
+
+    Parameters
+    ----------
+    id_ : int or str
+        Camera index (from ``0`` to ``get_num_cameras() - 1``) or camera model
+        name (with or without a leading ``'ZWO '`` prefix).
+
+    Raises
+    ------
+    IndexError
+        If ``id_`` is an integer outside ``[0, get_num_cameras() - 1]``.
+    ValueError
+        If ``id_`` is a string and no connected camera matches that model name.
+    TypeError
+        If ``id_`` is neither ``int`` nor ``str``.
+    ZWO_IOError
+        If opening or initializing the camera fails in the SDK.
+    """
     def __init__(self, id_):
         if isinstance(id_, int):
             if id_ >= get_num_cameras() or id_ < 0:
@@ -888,7 +554,7 @@ class Camera(object):
         Returns
         -------
         float
-            Sensor temperature in \u00b0C.
+            Sensor temperature in °C.
         """
         return self.get_control_value(ASI_TEMPERATURE)[0] / 10.0
 
@@ -919,7 +585,7 @@ class Camera(object):
             'enabled': bool(self.get_control_value(ASI_COOLER_ON)[0]),
             'target_temp': self.get_control_value(ASI_TARGET_TEMP)[0],
         }
-    
+
     # ------------------------------------------------------------------
     # Original, more explicit methods for all controls and settings
     # ------------------------------------------------------------------
@@ -928,6 +594,22 @@ class Camera(object):
         self.close()
 
     def get_serial_number(self, id_):
+        """Retrieve the factory-assigned 16-character hexadecimal serial number.
+
+        Unlike other ``Camera`` methods, ``id_`` must be passed explicitly
+        (e.g. ``camera.get_serial_number(camera.id)``). Distinct from the
+        user-programmable ID string accessed via ``get_id()``.
+
+        Parameters
+        ----------
+        id_ : int
+            Camera index (pass ``camera.id`` for this camera instance).
+
+        Returns
+        -------
+        str
+            16-character hexadecimal serial number string.
+        """
         serial = _ASI_SN()
         r = zwolib.ASIGetSerialNumber(id_, serial)
         if r:
@@ -935,12 +617,44 @@ class Camera(object):
         return serial.get_serial_number()
 
     def get_camera_property(self):
+        """Retrieve static properties and capabilities of the camera.
+
+        Includes sensor dimensions (``'MaxWidth'``, ``'MaxHeight'``), pixel
+        size in micrometres (``'PixelSize'``), ``'BitDepth'``, ``'ElecPerADU'``,
+        ``'BayerPattern'``, ``'SupportedBins'``, ``'SupportedVideoFormat'``,
+        boolean capability flags (``'IsColorCam'``, ``'MechanicalShutter'``,
+        ``'IsCoolerCam'``, ``'IsUSB3Host'``, ``'IsUSB3Camera'``), and integer
+        (``0``/``1``) capability fields (``'IsTriggerCam'``, ``'ST4Port'``).
+
+        Returns
+        -------
+        dict
+            Dictionary of camera properties and capability flags.
+        """
         return _get_camera_property(self.id)
 
     def get_num_controls(self):
+        """Retrieve the number of configurable controls supported by the camera.
+
+        Returns
+        -------
+        int
+            Number of supported controls.
+        """
         return _get_num_controls(self.id)
 
     def get_controls(self):
+        """Retrieve capability descriptors for all controls supported by the camera.
+
+        Returns
+        -------
+        dict
+            Dictionary keyed by control name (e.g. ``'Exposure'``, ``'Gain'``).
+            Each value is a ``dict`` containing ``'Name'``, ``'Description'``,
+            ``'MinValue'``, ``'MaxValue'``, ``'DefaultValue'``,
+            ``'IsAutoSupported'``, ``'IsWritable'``, and ``'ControlType'`` (the
+            corresponding ``ASI_*`` constant).
+        """
         r = {}
         for i in range(self.get_num_controls()):
             d = _get_control_caps(self.id, i)
@@ -948,54 +662,190 @@ class Camera(object):
         return r
 
     def set_controls(self):
+        """Unimplemented placeholder method (no-op).
+
+        Use ``set_control_value()`` or convenience methods such as
+        ``set_exposure()`` and ``set_gain()`` instead.
+        """
         pass
 
     def get_roi_format(self):
+        """Retrieve the current region of interest (ROI) format.
+
+        Returns
+        -------
+        list
+            ``[width, height, bins, image_type]``, where ``width`` and
+            ``height`` are in binned pixels, ``bins`` is the integer pixel
+            binning factor, and ``image_type`` is an ``ASI_IMG_*`` constant.
+        """
         return _get_roi_format(self.id)
 
     def set_roi_format(self, width, height, bins, image_type):
+        """Set the region of interest (ROI) dimensions, pixel binning, and image format.
+
+        ``width`` must be a multiple of 8 and ``height`` must be a multiple of 2
+        (in binned pixels); for ``ZWO ASI120MM`` and ``ZWO ASI120MC`` cameras,
+        ``width * height`` must also be a multiple of 1024. See ``set_roi()``
+        for a higher-level helper that also centers or updates the ROI start
+        position.
+
+        Parameters
+        ----------
+        width : int
+            ROI width in binned pixels.
+        height : int
+            ROI height in binned pixels.
+        bins : int
+            Pixel binning factor (e.g. ``1``, ``2``).
+        image_type : int
+            Image format constant (``ASI_IMG_RAW8``, ``ASI_IMG_RGB24``,
+            ``ASI_IMG_RAW16``, or ``ASI_IMG_Y8``).
+
+        Raises
+        ------
+        ValueError
+            If ``width`` or ``height`` violates sensor bounds or alignment
+            constraints.
+        """
         _set_roi_format(self.id, width, height, bins, image_type)
 
     def get_roi_start_position(self):
+        """Retrieve the top-left origin of the ROI in binned sensor coordinates.
+
+        Returns
+        -------
+        list of int
+            ``[start_x, start_y]``.
+        """
         return _get_start_position(self.id)
 
     def set_roi_start_position(self, start_x, start_y):
+        """Set the top-left origin of the ROI in binned sensor coordinates.
+
+        Parameters
+        ----------
+        start_x : int
+            Horizontal start coordinate (``>= 0``).
+        start_y : int
+            Vertical start coordinate (``>= 0``).
+
+        Raises
+        ------
+        ValueError
+            If ``start_x`` or ``start_y`` is negative.
+        """
         _set_start_position(self.id, start_x, start_y)
 
     def get_dropped_frames(self):
+        """Retrieve the number of frames dropped so far during video capture.
+
+        Returns
+        -------
+        int
+            Number of dropped frames.
+        """
         return _get_dropped_frames(self.id)
 
     def get_camera_support_mode(self):
+        """Retrieve the operating and trigger modes supported by the camera.
+
+        Returns
+        -------
+        dict
+            Dictionary with key ``'SupportedCameraMode'`` mapping to a
+            16-element ``list`` of ``ASI_MODE_*`` integer constants, where valid
+            modes are terminated by ``ASI_MODE_END`` (``-1``).
+        """
         return _get_camera_support_mode(self.id)
 
     def get_camera_mode(self):
+        """Retrieve the camera's active operating mode.
+
+        Returns
+        -------
+        int
+            Active operating mode constant (``ASI_MODE_*``).
+        """
         return _get_camera_mode(self.id)
 
     def set_camera_mode(self, mode):
+        """Set the camera's operating or trigger mode.
+
+        Parameters
+        ----------
+        mode : int
+            Operating mode constant (e.g. ``ASI_MODE_NORMAL`` or
+            ``ASI_MODE_TRIG_*``).
+        """
         _set_camera_mode(self.id, mode)
 
     def send_soft_trigger(self, bStart):
+        """Send a software trigger signal when in a software trigger mode.
+
+        Parameters
+        ----------
+        bStart : int
+            Non-zero (``1``) to start exposure, or ``0`` to stop exposure in
+            level-trigger mode.
+        """
         _send_soft_trigger(self.id, bStart)
 
     def set_trigger_output_io_conf(self, pin, bPinHigh, iDelay, iDuration):
+        """Configure an external trigger output I/O pin.
+
+        Parameters
+        ----------
+        pin : int
+            Output pin constant (``ASI_TRIG_OUTPUT_PINA`` or
+            ``ASI_TRIG_OUTPUT_PINB``).
+        bPinHigh : int
+            Non-zero (``1``) for an active-high output signal, or ``0`` for
+            active-low.
+        iDelay : int
+            Delay between trigger event and output pulse in microseconds.
+        iDuration : int
+            Output pulse duration in microseconds (``<= 0`` disables trigger
+            output on ``pin``).
+        """
         _set_trigger_output_io_conf(self.id, pin, bPinHigh, iDelay, iDuration)
 
     def get_trigger_output_io_conf(self, pin):
+        """Retrieve the trigger output I/O configuration for ``pin``.
+
+        Parameters
+        ----------
+        pin : int
+            Output pin constant (``ASI_TRIG_OUTPUT_PINA`` or
+            ``ASI_TRIG_OUTPUT_PINB``).
+
+        Returns
+        -------
+        list of int
+            ``[bPinHigh, lDelay, lDuration]``, where ``lDelay`` and
+            ``lDuration`` are in microseconds.
+        """
         return _get_trigger_output_io_conf(self.id, pin)
 
     def close(self):
         """Close the camera in the ASI library.
 
-        The destructor will automatically close the camera if it has not already been closed."""
+        The destructor will automatically close the camera if it has not
+        already been closed.
+        """
         try:
             _close_camera(self.id)
         finally:
             self.closed = True
 
     def get_roi(self):
-        """Retrieves the region of interest (ROI).
+        """Retrieve the current region of interest (ROI).
 
-        Returns a :class:`tuple` containing ``(start_x, start_y, width, height)``."""
+        Returns
+        -------
+        list of int
+            ``[start_x, start_y, width, height]`` in binned sensor coordinates.
+        """
         xywh = self.get_roi_start_position()
         whbi = self.get_roi_format()
         xywh.extend(whbi[0:2])
@@ -1004,16 +854,41 @@ class Camera(object):
     def set_roi(self, start_x=None, start_y=None, width=None, height=None, bins=None, image_type=None):
         """Set the region of interest (ROI).
 
-        If ``bins`` is not given then the current pixel binning value will be used. The ROI coordinates are considered
-        after binning has been taken into account, ie if ``bins=2`` then the maximum possible height is reduced by a
-        factor of two.
+        If ``bins`` is not given then the current pixel binning value will be
+        used. ROI coordinates are considered after binning has been taken into
+        account (e.g. if ``bins=2``, the maximum possible width and height are
+        reduced by a factor of two).
 
-        If ``width=None`` or ``height=None`` then the maximum respective value will be used. The ASI SDK
-        library requires that width is a multiple of 8 and height is a multiple of 2; a ValueError will be raised
-        if this is not the case.
+        If ``width=None`` or ``height=None`` then the maximum respective binned
+        dimension will be used. The ASI SDK requires that ``width`` is a
+        multiple of 8 and ``height`` is a multiple of 2; a ``ValueError`` is
+        raised otherwise.
 
-        If ``start_x=None`` then the ROI will be horizontally centred. If ``start_y=None`` then the ROI will be
-        vertically centred."""
+        If ``start_x=None`` then the ROI will be horizontally centered. If
+        ``start_y=None`` then the ROI will be vertically centered.
+
+        Parameters
+        ----------
+        start_x : int or None, optional
+            Horizontal start coordinate in binned pixels, or ``None`` to center.
+        start_y : int or None, optional
+            Vertical start coordinate in binned pixels, or ``None`` to center.
+        width : int or None, optional
+            ROI width in binned pixels (multiple of 8), or ``None`` for maximum.
+        height : int or None, optional
+            ROI height in binned pixels (multiple of 2), or ``None`` for maximum.
+        bins : int or None, optional
+            Pixel binning factor, or ``None`` to preserve current binning.
+        image_type : int or None, optional
+            Image format constant (``ASI_IMG_*``), or ``None`` to preserve
+            current image format.
+
+        Raises
+        ------
+        ValueError
+            If ``bins``, dimensions, or start coordinates violate camera bounds
+            or alignment constraints.
+        """
         cam_info = self.get_camera_property()
         whbi = self.get_roi_format()
 
@@ -1046,81 +921,270 @@ class Camera(object):
         self.set_roi_start_position(start_x, start_y)
 
     def get_control_value(self, control_type):
+        """Retrieve the current value and auto-mode flag for a camera control.
+
+        Note that ``ASI_EXPOSURE`` is reported in microseconds and
+        ``ASI_TEMPERATURE`` is reported in tenths of a degree Celsius (see
+        ``get_exposure()`` and ``get_temperature()`` for convenience wrappers).
+
+        Parameters
+        ----------
+        control_type : int
+            Control type constant (e.g. ``ASI_EXPOSURE``, ``ASI_GAIN``).
+
+        Returns
+        -------
+        list
+            ``[value, auto]``, where ``value`` is an ``int`` and ``auto`` is a
+            ``bool``.
+        """
         return _get_control_value(self.id, control_type)
 
     def set_control_value(self, control_type, value, auto=False):
+        """Set the value and optional automatic-adjustment mode for a control.
+
+        Automatic exposure, gain, and white-balance adjustments require video
+        capture mode (``start_video_capture()``) to be active.
+
+        Parameters
+        ----------
+        control_type : int
+            Control type constant (e.g. ``ASI_EXPOSURE``, ``ASI_GAIN``).
+        value : int
+            Control value to set (e.g. exposure in microseconds for
+            ``ASI_EXPOSURE``).
+        auto : bool, optional
+            ``True`` to enable automatic adjustment if supported by the control.
+        """
         _set_control_value(self.id, control_type, value, auto)
 
     def get_bin(self):
-        """Retrieves the pixel binning. Type :class:`int`.
+        """Retrieve the active pixel binning factor.
 
-        A pixel binning of one means no binning is active, a value of 2 indicates two pixels horizontally and two
-        pixels vertically are binned."""
+        A pixel binning of ``1`` means no binning is active; ``2`` indicates
+        two pixels horizontally and two pixels vertically are binned.
+
+        Returns
+        -------
+        int
+            Active pixel binning factor.
+        """
         return self.get_roi_format()[2]
 
     def start_exposure(self, is_dark=False):
+        """Start an asynchronous single-frame exposure.
+
+        Low-level method; poll ``get_exposure_status()`` until it is no longer
+        ``ASI_EXP_WORKING`` and read the resulting frame with
+        ``get_data_after_exposure()``, or use ``capture()`` for synchronous
+        still capture.
+
+        Parameters
+        ----------
+        is_dark : bool, optional
+            ``True`` to capture a dark frame (closes mechanical shutter if
+            present).
+        """
         _start_exposure(self.id, is_dark)
 
     def stop_exposure(self):
+        """Abort an in-progress single-frame exposure started with ``start_exposure()``."""
         _stop_exposure(self.id)
 
     def get_exposure_status(self):
+        """Retrieve the current single-frame exposure status.
+
+        Returns
+        -------
+        int
+            One of ``ASI_EXP_IDLE``, ``ASI_EXP_WORKING``, ``ASI_EXP_SUCCESS``,
+            or ``ASI_EXP_FAILED``.
+        """
         return _get_exposure_status(self.id)
 
     def get_data_after_exposure(self, buffer_=None):
+        """Retrieve raw image bytes after a completed single-frame exposure.
+
+        Low-level method; see ``capture()`` for a higher-level helper that
+        returns a shaped ``numpy.ndarray``.
+
+        Parameters
+        ----------
+        buffer_ : bytearray or None, optional
+            Optional pre-allocated ``bytearray`` to receive the raw frame bytes.
+
+        Returns
+        -------
+        bytearray
+            Raw frame bytes.
+
+        Raises
+        ------
+        TypeError
+            If ``buffer_`` is provided and is not a ``bytearray``.
+        """
         return _get_data_after_exposure(self.id, buffer_)
 
     def enable_dark_subtract(self, filename):
+        """Enable SDK dark-frame subtraction from a BMP dark-frame file.
+
+        Parameters
+        ----------
+        filename : bytes
+            Path to the BMP dark-frame file encoded as ``bytes``.
+        """
         _enable_dark_subtract(self.id, filename)
 
     def disable_dark_subtract(self):
+        """Disable SDK dark-frame subtraction."""
         _disable_dark_subtract(self.id)
 
     def start_video_capture(self):
-        """Enable video capture mode.
+        """Enable continuous video capture mode.
 
-        Retrieve video frames with :func:`capture_video_frame()`."""
+        Retrieve video frames with ``capture_video_frame()``.
+        """
         return _start_video_capture(self.id)
 
     def stop_video_capture(self):
-        """Leave video capture mode."""
+        """Leave continuous video capture mode."""
         return _stop_video_capture(self.id)
 
     def get_video_data(self, timeout=None, buffer_=None):
-        """Retrieve a single video frame. Type :class:`bytearray`.
+        """Retrieve raw bytes for a single video frame.
 
-        Low-level function to retrieve data. See :func:`capture_video_frame()` for a more convenient method to
-        acquire an image (and optionally save it)."""
+        Low-level method; see ``capture_video_frame()`` for a higher-level
+        helper that returns a shaped ``numpy.ndarray`` and optionally saves a
+        FITS file.
+
+        Parameters
+        ----------
+        timeout : int or None, optional
+            Timeout in milliseconds, or ``None`` to use ``self.default_timeout``
+            (``-1`` waits indefinitely).
+        buffer_ : bytearray or None, optional
+            Optional pre-allocated ``bytearray`` to receive the raw frame bytes.
+
+        Returns
+        -------
+        bytearray
+            Raw video frame bytes.
+
+        Raises
+        ------
+        TypeError
+            If ``buffer_`` is provided and is not a ``bytearray``.
+        """
         if timeout is None:
             timeout = self.default_timeout
         return _get_video_data(self.id, timeout, buffer_)
 
     def pulse_guide_on(self, direction):
+        """Enable ST4 pulse guiding in the specified direction.
+
+        Parameters
+        ----------
+        direction : int
+            Guide direction constant (``ASI_GUIDE_NORTH``, ``ASI_GUIDE_SOUTH``,
+            ``ASI_GUIDE_EAST``, or ``ASI_GUIDE_WEST``).
+        """
         _pulse_guide_on(self.id, direction)
         return
 
     def pulse_guide_off(self, direction):
+        """Disable ST4 pulse guiding in the specified direction.
+
+        Parameters
+        ----------
+        direction : int
+            Guide direction constant (``ASI_GUIDE_NORTH``, ``ASI_GUIDE_SOUTH``,
+            ``ASI_GUIDE_EAST``, or ``ASI_GUIDE_WEST``).
+        """
         _pulse_guide_off(self.id, direction)
         return
 
     def get_id(self):
+        """Retrieve the user-programmable camera ID string from flash memory.
+
+        Returns
+        -------
+        str
+            Camera ID string stored in camera flash memory.
+        """
         return _get_id(self.id)
 
     def set_id(self, new_id):
+        """Write a custom camera ID string (up to 8 ASCII bytes) to flash memory.
+
+        Parameters
+        ----------
+        new_id : str
+            New camera ID string (up to 8 ASCII characters).
+        """
         _set_id(self.id, new_id)
 
     # Helper functions
     def get_image_type(self):
+        """Retrieve the active image format constant.
+
+        Returns
+        -------
+        int
+            One of ``ASI_IMG_RAW8``, ``ASI_IMG_RGB24``, ``ASI_IMG_RAW16``, or
+            ``ASI_IMG_Y8``.
+        """
         return self.get_roi_format()[3]
 
     def set_image_type(self, image_type):
+        """Set the active image format while preserving ROI dimensions and binning.
+
+        Parameters
+        ----------
+        image_type : int
+            Image format constant (``ASI_IMG_RAW8``, ``ASI_IMG_RGB24``,
+            ``ASI_IMG_RAW16``, or ``ASI_IMG_Y8``).
+        """
         whbi = self.get_roi_format()
         whbi[3] = image_type
         self.set_roi_format(*whbi)
 
     def capture(self, initial_sleep=0.01, poll=0.01, buffer_=None,
                 filename=None):
-        """Capture a still image. Type :class:`numpy.ndarray`."""
+        """Capture a single still image.
+
+        Starts a single exposure, polls until completion, and returns the
+        reshaped image array. A new buffer is allocated unless a ``bytearray``
+        is supplied via ``buffer_``. If ``filename`` is provided, the image is
+        written as a FITS file using ``astropy.io.fits.writeto()`` (overwriting
+        any existing file).
+
+        Parameters
+        ----------
+        initial_sleep : float, optional
+            Initial delay in seconds before polling exposure status.
+        poll : float, optional
+            Polling interval in seconds while exposure status is
+            ``ASI_EXP_WORKING``.
+        buffer_ : bytearray or None, optional
+            Optional pre-allocated ``bytearray`` for raw image bytes.
+        filename : str or None, optional
+            Optional output FITS file path saved via ``astropy.io.fits``.
+
+        Returns
+        -------
+        numpy.ndarray
+            Captured 2D (mono/raw) or 3D (RGB24) image array.
+
+        Raises
+        ------
+        ZWO_CaptureError
+            If the exposure finishes with a status other than
+            ``ASI_EXP_SUCCESS``.
+        ValueError
+            If the active image type is unsupported.
+        ImportError
+            If ``filename`` is given and ``astropy`` is not installed.
+        """
         self.start_exposure()
         if initial_sleep:
             time.sleep(initial_sleep)
@@ -1152,13 +1216,41 @@ class Camera(object):
         return img
 
     def capture_video_frame(self, buffer_=None, filename=None, timeout=None):
-        """Capture a single frame from video. Type :class:`numpy.ndarray`.
+        """Capture a single frame from active video capture mode.
 
-        Video mode must have been started previously otherwise a :class:`ZWO_Error` will be raised. A new buffer
-        will be used to store the image unless one has been supplied with the `buffer` keyword argument.
-        If `filename` is not ``None`` the image is saved using astropy.fits`.
-        :func:`capture_video_frame()` will wait indefinitely unless a `timeout` has been given.
-        The SDK suggests that the `timeout` value, in milliseconds, should be twice the exposure plus 500 ms."""
+        Video mode must have been started previously with
+        ``start_video_capture()``, otherwise a ``ZWO_Error`` will be raised. A
+        new buffer will be allocated unless a ``bytearray`` is supplied via
+        ``buffer_``. If ``filename`` is provided, the frame is written as a FITS
+        file using ``astropy.io.fits.writeto()`` (overwriting any existing
+        file). Waits indefinitely unless ``timeout`` (or
+        ``self.default_timeout``) is set; the ZWO SDK recommends a timeout in
+        milliseconds of twice the exposure time plus 500 ms.
+
+        Parameters
+        ----------
+        buffer_ : bytearray or None, optional
+            Optional pre-allocated ``bytearray`` for raw frame bytes.
+        filename : str or None, optional
+            Optional output FITS file path saved via ``astropy.io.fits``.
+        timeout : int or None, optional
+            Timeout in milliseconds, or ``None`` to use
+            ``self.default_timeout``.
+
+        Returns
+        -------
+        numpy.ndarray
+            Captured 2D (mono/raw) or 3D (RGB24) video frame array.
+
+        Raises
+        ------
+        ZWO_IOError
+            If video capture is not active or times out.
+        ValueError
+            If the active image type is unsupported.
+        ImportError
+            If ``filename`` is given and ``astropy`` is not installed.
+        """
         data = self.get_video_data(buffer_=buffer_, timeout=timeout)
         whbi = self.get_roi_format()
         shape = [whbi[1], whbi[0]]
@@ -1179,6 +1271,14 @@ class Camera(object):
         return img
 
     def get_control_values(self):
+        """Retrieve current integer values for all controls supported by the camera.
+
+        Returns
+        -------
+        dict
+            Dictionary mapping each supported control name (``str``) to its
+            current integer value.
+        """
         controls = self.get_controls()
         r = {}
         for k in controls:
@@ -1186,6 +1286,23 @@ class Camera(object):
         return r
 
     def auto_exposure(self, auto=('Exposure', 'Gain')):
+        """Enable automatic adjustment for the specified exposure/gain controls.
+
+        Resets each supported control in ``auto`` (ignoring ``'BandWidth'``) to
+        its default value with ``auto=True``. Video capture mode
+        (``start_video_capture()``) must be active for the SDK to update
+        automatic controls.
+
+        Parameters
+        ----------
+        auto : tuple or list of str, optional
+            Control names to switch to automatic mode.
+
+        Returns
+        -------
+        list of str
+            Names of controls for which automatic mode was enabled.
+        """
         controls = self.get_controls()
         r = []
         for ctrl in auto:
@@ -1199,6 +1316,22 @@ class Camera(object):
         return r
 
     def auto_wb(self, wb=('WB_B', 'WB_R')):
+        """Enable automatic white balance for the specified white-balance controls.
+
+        Video capture mode (``start_video_capture()``) must be active for the
+        SDK to update automatic white balance.
+
+        Parameters
+        ----------
+        wb : tuple or list of str, optional
+            White-balance control names to switch to automatic mode.
+
+        Returns
+        -------
+        list of str
+            Names of white-balance controls for which automatic mode was
+            enabled.
+        """
         return self.auto_exposure(auto=wb)
 
 
@@ -1372,6 +1505,36 @@ def _default_sdk_search_dirs():
 
 
 def init(library_file=None):
+    """Initialize the ``zwoasi`` module by loading the ZWO ASI SDK shared library.
+
+    When ``library_file`` is ``None``, ``init()`` searches for the platform SDK
+    library (``ASICamera2.dll``, ``libASICamera2.so``, or
+    ``libASICamera2.dylib``) in the following order:
+
+    1. The ``ZWO_ASI_LIB`` environment variable (file or directory path).
+    2. Standard system library paths via ``ctypes.util.find_library('ASICamera2')``.
+    3. Common ZWO installation directories (such as ZWO ``ASIStudio``).
+
+    Both ``library_file`` and ``ZWO_ASI_LIB`` may point either directly to the
+    shared library file or to an SDK/application directory (including SDK roots
+    containing ``x64``/``x86`` or ``lib/x64``/``lib/x86`` subdirectories).
+
+    ``zwoasi`` calls ``init()`` automatically on import; if the SDK library is
+    only supplied later via ``init('/path/to/ASICamera2.dll')``, call ``init()``
+    explicitly before invoking camera functions. Once initialized, subsequent
+    calls to ``init()`` do nothing.
+
+    Parameters
+    ----------
+    library_file : str or None, optional
+        Path to the ZWO ASI SDK shared library file or directory, or ``None``
+        to search ``ZWO_ASI_LIB``, system paths, and common install locations.
+
+    Raises
+    ------
+    ZWO_Error
+        If the ASI SDK shared library cannot be found or loaded.
+    """
     global zwolib
 
     if zwolib is not None:
