@@ -13,7 +13,6 @@ import os
 import sys
 import time
 import traceback
-from astropy.io import fits
 
 __author__ = 'Steve Marple'
 __version__ = '0.2.0'
@@ -739,6 +738,17 @@ def _send_soft_trigger(id_, bStart):
     return
 
 
+def _save_fits(filename, img):
+    try:
+        from astropy.io import fits
+    except ImportError as exc:
+        raise ImportError(
+            'astropy is required to save images as FITS files (pip install astropy).'
+        ) from exc
+    fits.writeto(filename, img, overwrite=True)
+    logger.debug('wrote %s', filename)
+
+
 def list_cameras():
     """Retrieves model names of all connected ZWO ASI cameras. Type :class:`list` of :class:`str`."""
     r = []
@@ -1138,12 +1148,7 @@ class Camera(object):
         img = img.reshape(shape)
 
         if filename is not None:
-            try:
-                from astropy.io import fits
-            except ImportError:
-                raise ImportError('astropy is required to save images as FITS files.')
-            fits.writeto(filename, img, overwrite=True)
-            logger.debug('wrote %s', filename)
+            _save_fits(filename, img)
         return img
 
     def capture_video_frame(self, buffer_=None, filename=None, timeout=None):
@@ -1169,8 +1174,7 @@ class Camera(object):
         img = img.reshape(shape)
 
         if filename is not None:
-            fits.writeto(filename, img, overwrite=True)
-            logger.debug('wrote %s', filename)
+            _save_fits(filename, img)
 
         return img
 
